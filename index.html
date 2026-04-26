@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Coach Sport</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a"/>
+
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 20px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    input {
+      width: 90%;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 10px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      background: #22c55e;
+      color: white;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #3b82f6;
+    }
+
+    #big {
+      font-size: 70px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+
+    #small {
+      font-size: 18px;
+      color: #cbd5f5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>🏋️ Coach</h1>
+
+  <div id="setup">
+    <input id="total" type="number" placeholder="Répétitions totales" />
+    <input id="time" type="number" placeholder="Temps (min)" />
+    <button onclick="generate()">Créer séance</button>
+  </div>
+
+  <div id="workout" style="display:none;">
+    <div id="big">--</div>
+    <div id="small"></div>
+
+    <button onclick="startWorkout()">START</button>
+    <button class="secondary" onclick="skip()">Terminé</button>
+  </div>
+</div>
+
+<script>
+let series = [];
+let current = 0;
+let done = 0;
+let timer;
+
+function generate() {
+  let total = parseInt(document.getElementById('total').value);
+
+  series = [];
+  let remaining = total;
+
+  while (remaining > 0) {
+    let rep = Math.min(remaining, Math.floor(Math.random() * 15) + 1);
+    series.push(rep);
+    remaining -= rep;
+  }
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('workout').style.display = 'block';
+
+  updateDisplay("Prêt", "Total: " + total);
+}
+
+function startWorkout() {
+  countdown(3, () => nextSeries());
+}
+
+function nextSeries() {
+  if (current >= series.length) {
+    updateDisplay("🎉", "Séance terminée");
+    return;
+  }
+
+  let reps = series[current];
+  updateDisplay(reps, `Fait: ${done} | Restant: ${series.slice(current).reduce((a,b)=>a+b,0)}`);
+
+  runTimer(15, () => {
+    done += reps;
+    rest(reps);
+  });
+}
+
+function rest(lastReps) {
+  current++;
+  let restTime = lastReps < 8 ? 15 : 30;
+
+  let nextReps = series[current] || 0;
+
+  countdown(restTime, () => nextSeries(), `Repos → Prochaine: ${nextReps}`);
+}
+
+function runTimer(seconds, callback) {
+  clearInterval(timer);
+  let t = seconds;
+
+  timer = setInterval(() => {
+    document.getElementById('small').innerText = "Temps: " + t;
+    t--;
+    if (t < 0) {
+      clearInterval(timer);
+      callback();
+    }
+  }, 1000);
+}
+
+function countdown(seconds, callback, text="Prépare-toi") {
+  clearInterval(timer);
+  let t = seconds;
+
+  timer = setInterval(() => {
+    updateDisplay(t, text);
+    t--;
+    if (t < 0) {
+      clearInterval(timer);
+      updateDisplay("GO", "");
+      setTimeout(callback, 500);
+    }
+  }, 1000);
+}
+
+function skip() {
+  clearInterval(timer);
+  let reps = series[current];
+  done += reps;
+  rest(reps);
+}
+
+function updateDisplay(big, small="") {
+  document.getElementById('big').innerText = big;
+  document.getElementById('small').innerText = small;
+}
+
+// Service Worker (PWA)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+</body>
+</html>
